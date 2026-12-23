@@ -19,7 +19,7 @@ const projects: Project[] = [
     description:
       'Real-time dashboard powered by Server-Sent Events — streaming live data from a Node.js backend to a React UI without polling. Persistent connections, event parsing, and live UI updates at scale.',
     github: 'https://github.com/SanjayPAcharya/sse-realtime-app',
-    demo: 'https://sse.sanjaykumarp.info',
+    demo: 'https://sse.sanjaykumarp.in',
     isDemoLive: true,
     needServer: true,
     tags: ['SSE', 'React', 'Node.js', 'AWS EC2'],

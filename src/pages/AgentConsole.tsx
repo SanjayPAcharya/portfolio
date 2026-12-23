@@ -64,7 +64,7 @@ const PROJECTS = [
     status: 'live',
     desc: 'Real-time dashboard streaming server events to React with zero polling.',
     caps: ['SSE', 'Node.js', 'EC2'],
-    demo: 'https://sse.sanjaykumarp.info',
+    demo: 'https://sse.sanjaykumarp.in',
     source: 'https://github.com/SanjayPAcharya/sse-realtime-app',
   },
   {
@@ -249,7 +249,7 @@ export default function AgentConsole() {
               className="px-4 py-2.5 border-b flex items-center justify-between text-[11px]"
               style={{ borderColor: BORDER, color: MUTED, ...mono }}
             >
-              <span>session — visitor@sanjaykumarp.info</span>
+              <span>session — visitor@sanjaykumarp.in</span>
               <span className="flex items-center gap-1.5">
                 <Led color={streaming ? PURPLE : TEAL} pulse={streaming} />
                 {streaming ? 'streaming' : 'idle'}
@@ -346,7 +346,7 @@ export default function AgentConsole() {
                 )}
                 {demoState === 'online' && (
                   <a
-                    href="https://sse.sanjaykumarp.info"
+                    href="https://sse.sanjaykumarp.in"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="block text-center w-full text-xs uppercase tracking-widest border rounded px-3 py-2 transition-colors hover:border-[#5DCAA5]"

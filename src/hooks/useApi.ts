@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-const baseURL = import.meta.env.VITE_API_BASE_URL || 'https://api.sanjaykumarp.info/';
+const baseURL = import.meta.env.VITE_API_BASE_URL || 'https://api.sanjaykumarp.in/';
 
 export function useApi<TData = unknown, TPayload = unknown>() {
   const [loading, setLoading] = useState(false);

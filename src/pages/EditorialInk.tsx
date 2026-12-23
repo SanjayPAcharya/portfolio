@@ -20,7 +20,7 @@ const WORK = [
     year: '2025',
     tags: ['SSE', 'React', 'Node.js', 'AWS EC2'],
     outcome: 'Streams live data to the browser with zero polling — persistent connections, event parsing, live UI at scale.',
-    demo: 'https://sse.sanjaykumarp.info',
+    demo: 'https://sse.sanjaykumarp.in',
     source: 'https://github.com/SanjayPAcharya/sse-realtime-app',
   },
   {

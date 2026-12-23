@@ -28,7 +28,7 @@ const PROJECTS = [
     accent: CYAN,
     blurb: 'Real-time dashboard streaming live data to the browser with zero polling — persistent connections and event parsing at scale.',
     tags: ['SSE', 'React', 'Node.js', 'EC2'],
-    demo: 'https://sse.sanjaykumarp.info',
+    demo: 'https://sse.sanjaykumarp.in',
     source: 'https://github.com/SanjayPAcharya/sse-realtime-app',
   },
   {
