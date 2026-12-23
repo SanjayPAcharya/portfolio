@@ -135,6 +135,43 @@ EOF
 aws route53 change-resource-record-sets --hosted-zone-id "$NEW_ZONE" --change-batch file:///tmp/api.json --query ChangeInfo.Status --output text
 ```
 
+### 5b. CORS — THE BIG GOTCHA (every cross-origin backend restricts origins)
+The site calls several backends from the browser; each one allow-lists origins and **blocks the new
+domain** until updated. Symptoms: `/ec2controls` shows "Could not reach control endpoint"; the contact
+form silently fails. Update every one to add `https://www.$NEW_DOMAIN` + `https://$NEW_DOMAIN`.
+
+**a) EC2-control Lambda Function URLs** (account 025581374143, us-east-1) — functions
+`ec2-start-instance`, `ec2-stop-instance`, `pmagent-start-stop`. Needs `lambda:GetFunctionUrlConfig`
++ `lambda:UpdateFunctionUrlConfig` (inline policy `lambda-cors-fix` on `deployment-sse`). Script:
+```bash
+python3 - "$NEW_DOMAIN" <<'PY'
+import json,sys,subprocess
+nd=sys.argv[1]; NEW=[f"https://www.{nd}",f"https://{nd}"]
+for fn in ["ec2-start-instance","ec2-stop-instance","pmagent-start-stop"]:
+    cur=json.loads(subprocess.run(["aws","lambda","get-function-url-config","--region","us-east-1","--function-name",fn,"--query","Cors","--output","json"],capture_output=True,text=True).stdout or "{}")
+    o=cur.get("AllowOrigins",[]); [o.append(x) for x in NEW if x not in o]; cur["AllowOrigins"]=o
+    cors={k:cur[k] for k in ("AllowCredentials","AllowHeaders","AllowMethods","AllowOrigins","ExposeHeaders","MaxAge") if k in cur}
+    subprocess.run(["aws","lambda","update-function-url-config","--region","us-east-1","--function-name",fn,"--cors",json.dumps(cors)],capture_output=True)
+    print("updated",fn)
+PY
+```
+
+**b) Contacts API backend** (`portfolio-backend` repo, `index.js` `allowedOrigins` array) — add the new
+origins, push to `main` (deploys to Lambda `PortfolioSanjayContacts`).
+
+**c) ErpAgent control Lambda** — in the **separate buildenic AWS account** (`ap-south-1`, function URL
+`twlkd2yc…`); CORS is on the Function URL (not in code). Update it there (that account's creds):
+```bash
+aws lambda update-function-url-config --region ap-south-1 --function-name <erpagent-fn> \
+  --cors "AllowOrigins=https://www.$NEW_DOMAIN,https://$NEW_DOMAIN,AllowHeaders=content-type,x-custom-auth,AllowMethods=*"
+```
+
+**d) SSE app** (`sse-realtime-app` repo, `server/server.js` CORS allowlist + `docker-compose.yml`
+`VITE_APP_API_URL`) — handled in step 6.
+
+Verify any origin with a preflight:
+`curl -sS -i -X OPTIONS -H "Origin: https://www.$NEW_DOMAIN" -H "Access-Control-Request-Method: POST" <url> | grep -i access-control-allow-origin`
+
 ### 6. SSE demo (needs the EC2 box — usually the USER)
 Instance `i-0a5a83de09841ef16` ("sse-realtime-app"), instance role `ec2-sse-app-role`, **no Elastic
 IP** so its public IP changes on every stop/start. nginx on the box serves all hosts on 443 (default
@@ -199,3 +236,8 @@ Attach via console: IAM → Users → `deployment-sse` → Add permissions → C
 paste → name `dotin-migration`. (Creating a new Route 53 **hosted zone** needs
 `route53:CreateHostedZone`, which this policy does **not** grant — the user creates the zone when
 registering the domain.)
+
+A second inline policy `lambda-cors-fix` is needed for step 5b (updating Lambda Function URL CORS):
+```json
+{"Version":"2012-10-17","Statement":[{"Sid":"LambdaUrlCors","Effect":"Allow","Action":["lambda:ListFunctions","lambda:GetFunctionUrlConfig","lambda:UpdateFunctionUrlConfig"],"Resource":"*"}]}
+```
