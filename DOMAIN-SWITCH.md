@@ -136,10 +136,23 @@ aws route53 change-resource-record-sets --hosted-zone-id "$NEW_ZONE" --change-ba
 ```
 
 ### 6. SSE demo (needs the EC2 box — usually the USER)
-- Add `sse.$NEW_DOMAIN` / `sseapi.$NEW_DOMAIN` A records in the new zone (dynamic IP; start with the box's current public IP).
-- On the EC2 box: `certbot` a cert for `sse.$NEW_DOMAIN` and add it to the nginx `server_name`.
-- Repoint the **IP-updater** (Lambda/script outside this repo) to the new zone id and the new record names.
-- Flag this to the user as the one part Claude can't finish from here unless it has box/updater access.
+Instance `i-0a5a83de09841ef16` ("sse-realtime-app"), instance role `ec2-sse-app-role`, **no Elastic
+IP** so its public IP changes on every stop/start. nginx on the box serves all hosts on 443 (default
+server block → HTTP 200), so the content isn't the problem — only the **TLS cert** and the **dynamic
+IP** are.
+
+- **DNS** (Claude can do): `sse.$NEW_DOMAIN` / `sseapi.$NEW_DOMAIN` A records in the new zone →
+  the box's *current* public IP, TTL 60. Get the IP from the user or the EC2 console.
+- **Cert** (on the box, over SSH — Claude can't reach it): once DNS resolves and port 80 is open,
+  ```bash
+  sudo certbot --nginx -d sse.$NEW_DOMAIN -d sseapi.$NEW_DOMAIN --redirect -n --agree-tos -m <email>
+  sudo nginx -t && sudo systemctl reload nginx
+  ```
+  Don't include the old `.info` names in the cert — their DNS (GoDaddy) no longer points at the box,
+  so the HTTP-01 challenge for them fails.
+- **IP-updater**: because the IP is ephemeral, whatever updates the A record on boot (a startup
+  script on the box using the instance role, or a Lambda) must target the **new zone id** and the
+  `sse`/`sseapi.$NEW_DOMAIN` record names. Confirm with the user where this lives.
 
 ### 7. Repo code — flip the domain references
 ```bash
